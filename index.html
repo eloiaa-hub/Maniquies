@@ -180,6 +180,7 @@ main.sinIzq #izq,main.sinDer #der{display:none}
   <h2>Postura</h2>
   <div class="row"><select id="sPose"></select><button id="bDeshacer" title="Deshacer (Ctrl+Z)">↶</button><button id="bRehacer" title="Rehacer (Ctrl+Y)">↷</button></div>
   <label class="cb"><input type="checkbox" id="cSim">Mover los dos lados a la vez (simétrico)</label>
+  <label class="cb" title="Al mover una articulación, se detiene al tocar otra parte del cuerpo"><input type="checkbox" id="cEvitar" checked>Evitar que el cuerpo se atraviese</label>
   <div id="articulaciones"></div>
   <h2>Mis posturas</h2>
   <div class="row"><input type="text" id="tPostura" placeholder="Nombre de la postura" style="flex:1;min-width:0;padding:4px 6px"><button id="bGuardaP">Guardar</button></div>
@@ -241,8 +242,8 @@ const POSES={
  pie:{g:'De pie',n:'De pie (reposo)',base:'pie',a:{}},
  posT:{g:'De pie',n:'Posición en T',base:'pie',a:B({mano:'abierta',hAbd:90,codo:0,hFlex:0})},
  posA:{g:'De pie',n:'Posición en A',base:'pie',a:B({mano:'abierta',hAbd:42,codo:4,hFlex:0})},
- cintura:{g:'De pie',n:'Manos en la cintura',base:'pie',a:Object.assign(B({mano:'abierta',hAbd:38,hFlex:-12,hRot:78,codo:105,munF:-15}),B({cAbd:5}))},
- cruzados:{g:'De pie',n:'Brazos cruzados',base:'pie',a:Object.assign(B({hFlex:22,hAbd:12,hRot:72,codo:118,munF:10}),{hFlexD:30,codoD:112})},
+ cintura:{g:'De pie',n:'Manos en la cintura',base:'pie',a:Object.assign(B({mano:'abierta',hAbd:46,hFlex:-14,hRot:70,codo:100,munF:-25}),B({cAbd:5}))},
+ cruzados:{g:'De pie',n:'Brazos cruzados',base:'pie',a:Object.assign(B({hFlex:16,hAbd:20,hRot:72,codo:122,munF:10}),{hFlexI:16,codoI:115,hFlexD:36,codoD:104,hRotD:68})},
  saludo:{g:'De pie',n:'Saludando',base:'pie',a:{manoD:'abierta',hAbdD:82,hFlexD:8,hRotD:-85,codoD:85,munDD:10,cabezaLadeo:-5}},
  senalar:{g:'De pie',n:'Señalando',base:'pie',a:{manoD:'senalar',hFlexD:92,hAbdD:6,codoD:0,munFD:-8,cabezaGiro:-8}},
  trabajo:{g:'De pie',n:'Trabajando en encimera',base:'pie',a:Object.assign(B({hFlex:18,hAbd:10,codo:88,munG:80,munF:-10}),{tronco:8,cabeza:20})},
@@ -254,7 +255,7 @@ const POSES={
  inclinado:{g:'De pie',n:'Inclinado hacia delante',base:'pie',a:Object.assign(B({hFlex:55,codo:12,cFlex:10,rod:10}),{tronco:50,cabeza:-25})},
  lavabo:{g:'De pie',n:'Inclinado sobre lavabo / fregadero',base:'pie',a:Object.assign(B({hFlex:52,hAbd:8,codo:40,munG:80,rod:6,cFlex:6}),{tronco:28,cabeza:15})},
  caminar:{g:'De pie',n:'Caminando',base:'pie',a:{hFlexI:22,codoI:22,hFlexD:-20,codoD:12,cFlexI:-15,rodI:6,pieI:10,cFlexD:24,rodD:18}},
- cuclillas:{g:'De pie',n:'En cuclillas (coger del suelo)',base:'pie',a:Object.assign(B({mano:'coger',cFlex:125,rod:140,cAbd:12,hFlex:45,codo:40,pie:15}),{tronco:35,cabeza:-25})},
+ cuclillas:{g:'De pie',n:'En cuclillas (coger del suelo)',base:'pie',a:Object.assign(B({mano:'coger',cFlex:125,rod:140,cAbd:6,hFlex:45,codo:40,pie:15}),{tronco:35,cabeza:-25})},
  arrodillado:{g:'De pie',n:'Arrodillado (una rodilla)',base:'pie',a:{tronco:3,cFlexD:90,rodD:90,cFlexI:0,rodI:90,pieI:-60,hFlexI:20,codoI:30,hFlexD:40,codoD:60}},
  // ---------- Sentado ----------
  sentado:{g:'Sentado',n:'Sentado',base:'sentado',a:Object.assign(B({cFlex:90,rod:90,cAbd:4,hFlex:8,codo:48,hAbd:8,munG:60}))},
@@ -445,6 +446,22 @@ function crearManiqui(tipo,H,edad,a,base,asiento){
     const cz=calzado();if(cz>0){const sg=pie(d);sg.computeBoundingBox();const hb=sg.boundingBox.max.y;sg.scale(1.07,cz/hb,1.05);sg.translate(0,-cz,-d.footL*.004);
       pieza(sg,MATSUELA,an,'suela'+lado,[0,-d.ankle,0]);}
   }
+  // cápsulas aproximadas de cada parte del cuerpo (en coordenadas de su articulación) para detectar choques entre partes
+  const V3=(x,y,z)=>new THREE.Vector3(x,y,z),PX=[];
+  const cap=(id,g,a,b,r)=>PX.push({id,g,a,b,r});
+  cap('pelvis',root,V3(-(pw-h(.05)),h(.015),-h(.004)),V3(pw-h(.05),h(.015),-h(.004)),h(.05));
+  cap('pelvis',root,V3(-(pw-h(.06)),-h(.022),0),V3(pw-h(.06),-h(.022),0),h(.038));
+  const yAb=(chB+(.18*tr-yW))/2;cap('abdomen',spine,V3(-(wBot*.95-h(.045)),yAb,0),V3(wBot*.95-h(.045),yAb,0),h(.045));
+  for(const f of[.3,.68])cap('pecho',spine,V3(-(wTop-h(.055)),chB+f*chH,0),V3(wTop-h(.055),chB+f*chH,0),h(.056));
+  cap('cabeza',head,V3(0,d.headH*.36,d.headH*.07),V3(0,d.headH*.5,d.headH*.07),d.headH*.37);
+  for(const l of['I','D']){
+    cap('brazo'+l,J['hombro'+l],V3(0,-h(.035),0),V3(0,-d.upper+h(.025),0),h(.022)*fa);
+    cap('antebrazo'+l,J['codo'+l],V3(0,-h(.022),0),V3(0,-d.fore+h(.012),0),h(.018)*fa);
+    cap('mano'+l,J['muneca'+l],V3(0,-h(.012),0),V3(0,-d.hand*.8,0),h(.015));
+    cap('muslo'+l,J['cadera'+l],V3(0,-h(.05),0),V3(0,-d.thigh+h(.035),0),h(.042)*fl);
+    cap('pierna'+l,J['rodilla'+l],V3(0,-h(.03),0),V3(0,-d.shank+h(.02),0),h(.026)*fl);
+    cap('pie'+l,J['tobillo'+l],V3(0,-d.ankle*.55,-d.footL*.05),V3(0,-d.ankle*.55,d.footL*.6),h(.02));}
+  root.userData.prox=PX;
   root.userData.J=J;root.userData.parts=parts;root.userData.base=base;root.userData.mayor=esMayor(tipo);
   aplicarAngulos(root,J,a);
   if(base==='tumbado'||base==='lado'){root.quaternion.setFromEuler(new THREE.Euler(-Math.PI/2,0,0));
@@ -611,6 +628,39 @@ function conoVision(dm,holder){const d=dm.userData.d,J=dm.userData.J;const ojo=e
   const m=new THREE.Mesh(g,ZMAT.vis);m.position.copy(ojo);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),dir.clone().negate());m.renderOrder=7;holder.add(m);
   const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([ojo,ojo.clone().addScaledVector(dir,L*1.05)]),new THREE.LineDashedMaterial({color:0x60a5fa,dashSize:3,gapSize:2}));ln.computeLineDistances();holder.add(ln);
 }
+/* ================= CHOQUES ENTRE PARTES DEL CUERPO ================= */
+// parejas que siempre están juntas (unidas por una articulación) y no cuentan como choque
+const VECINOS=new Set(['pelvis|abdomen','abdomen|pecho','pecho|pelvis','pecho|cabeza','pelvis|musloI','pelvis|musloD','abdomen|musloI','abdomen|musloD','musloI|musloD',
+  'pecho|brazoI','pecho|brazoD','brazoI|antebrazoI','brazoD|antebrazoD','antebrazoI|manoI','antebrazoD|manoD',
+  'musloI|piernaI','musloD|piernaD','piernaI|pieI','piernaD|pieD','pieI|pieD']);
+const vecinos=(a,b)=>VECINOS.has(a+'|'+b)||VECINOS.has(b+'|'+a);
+function distSeg(p1,q1,p2,q2){ // distancia mínima entre dos segmentos 3D
+  const d1=q1.clone().sub(p1),d2=q2.clone().sub(p2),r=p1.clone().sub(p2),a=d1.dot(d1),e=d2.dot(d2),f=d2.dot(r);let s,t;
+  if(a<1e-9&&e<1e-9)return r.length();
+  if(a<1e-9){s=0;t=Math.min(1,Math.max(0,f/e));}else{const c=d1.dot(r);if(e<1e-9){t=0;s=Math.min(1,Math.max(0,-c/a));}
+    else{const b=d1.dot(d2),den=a*e-b*b;s=den>1e-9?Math.min(1,Math.max(0,(b*f-c*e)/den)):0;t=(b*s+f)/e;
+      if(t<0){t=0;s=Math.min(1,Math.max(0,-c/a));}else if(t>1){t=1;s=Math.min(1,Math.max(0,(b-c)/a));}}}
+  return p1.clone().addScaledVector(d1,s).distanceTo(p2.clone().addScaledVector(d2,t));}
+// devuelve {par: penetración en cm} de las partes que se atraviesan (más de 0,8 cm)
+function autoChoques(dm){dm.updateMatrixWorld(true);const W=dm.userData.prox.map(p=>({id:p.id,r:p.r,a:p.a.clone().applyMatrix4(p.g.matrixWorld),b:p.b.clone().applyMatrix4(p.g.matrixWorld)}));
+  const out={};for(let i=0;i<W.length;i++)for(let j=i+1;j<W.length;j++){const A=W[i],B=W[j];if(A.id===B.id||vecinos(A.id,B.id))continue;
+    const pen=A.r+B.r-distSeg(A.a,A.b,B.a,B.b);if(pen>.8){const k=[A.id,B.id].sort().join('|');out[k]=Math.max(out[k]||0,pen);}}
+  return out;}
+function choquesNuevos(c0,c1){return Object.keys(c1).filter(k=>c1[k]>(c0[k]||0)+.3);}
+// si el cambio de prev a nuevo hace que el cuerpo se atraviese, se queda en el último punto sin choque
+function limitarPostura(prev,nuevo){const dm=dummies[0];if(!dm||st.todos||!$('cEvitar').checked)return nuevo;
+  const mezcla=t=>{const o=Object.assign({},nuevo);for(const k in nuevo)if(typeof nuevo[k]==='number'&&typeof prev[k]==='number')o[k]=prev[k]+(nuevo[k]-prev[k])*t;return o;};
+  const prueba=a=>{aplicarAngulos(dm,dm.userData.J,a);return autoChoques(dm);};
+  const c0=prueba(prev);if(!choquesNuevos(c0,prueba(nuevo)).length)return nuevo;
+  let lo=0,hi=1;for(let i=0;i<10;i++){const m=(lo+hi)/2;if(choquesNuevos(c0,prueba(mezcla(m))).length)hi=m;else lo=m;}
+  const r=mezcla(lo);for(const k in r)if(typeof r[k]==='number')r[k]=Math.round(r[k]);
+  // con el redondeo puede volver a tocar: probar el valor anterior si hace falta
+  if(choquesNuevos(c0,prueba(r)).length)return prev;return r;}
+const NOMSEG={pelvis:'pelvis',abdomen:'abdomen',pecho:'pecho',cabeza:'cabeza',brazo:'brazo',antebrazo:'antebrazo',mano:'mano',muslo:'muslo',pierna:'pierna',pie:'pie'};
+function nomSeg(id){const l=/[ID]$/.test(id)&&id!=='abdomen'?id.slice(-1):'';const b=l?id.slice(0,-1):id;return NOMSEG[b]+(l==='D'?' dcho.':l==='I'?' izdo.':'');}
+function piezasDeSeg(dm,id){const l=/[ID]$/.test(id)&&id!=='abdomen'?id.slice(-1):'',b=l?id.slice(0,-1):id;
+  return dm.userData.parts.filter(p=>{if(b==='cabeza')return p.name==='cabeza_pieza';if(b==='mano')return l&&p.name.endsWith(l)&&/^(mano|dedo|pulgar)/.test(p.name);
+    if(b==='pie')return p.name==='pie'+l||p.name==='suela'+l;return p.name===b+l;});}
 /* ================= CHOQUES CON EL MUEBLE CARGADO ================= */
 let rejExt=null;
 function prepararRejilla(){rejExt=null;if(!ext)return;ext.updateMatrixWorld(true);const g=ext.geometry,p=g.attributes.position,M=ext.matrixWorld,T=[];
@@ -633,10 +683,10 @@ function nombrePieza(n){const l=n.endsWith('D')?' dcho.':n.endsWith('I')?' izdo.
   for(const k of Object.keys(NOMP).sort((a,b)=>b.length-a.length))if(b.startsWith(k))return NOMP[k]+l;return b+l;}
 const MATCHOQUE=new THREE.MeshStandardMaterial({color:0xef4444,emissive:0x7f1d1d,roughness:.5});
 function choques(){if(!ext||!$('cChoques').checked||!dummies.length||st.todos)return[];prepararRejilla();const out=new Set(),v=new THREE.Vector3();
-  for(const p of dummies[0].userData.parts){const pos=p.geometry.attributes.position,paso=Math.max(1,Math.floor(pos.count/160));let hit=false;
+  for(const p of dummies[0].userData.parts){if(p.material===MATCHOQUE)continue;const pos=p.geometry.attributes.position,paso=Math.max(1,Math.floor(pos.count/160));let hit=false;
     for(let i=0;i<pos.count&&!hit;i+=paso){v.fromBufferAttribute(pos,i).applyMatrix4(p.matrixWorld);if(dentro(v.x,v.y+1.5,v.z))hit=true; /* 1,5 cm de tolerancia: apoyar no es chocar */}
     if(hit){if(!p.userData.mat0)p.userData.mat0=p.material;p.material=MATCHOQUE;out.add(nombrePieza(p.name));}
-    else if(p.userData.mat0){p.material=p.userData.mat0;}}
+  }
   return[...out];}
 /* ================= COMPROBACIONES ERGONÓMICAS ================= */
 // superficies horizontales de un mueble cargado (mundo): agrupa triángulos que miran hacia arriba por altura
@@ -689,6 +739,11 @@ function comprobar(){
     const col=s==='ok'?0x22c55e:s==='wa'?0xf59e0b:s==='ko'?0xef4444:0x60a5fa;
     const pl=new THREE.Mesh(new THREE.PlaneGeometry(Math.max(sz.x,1),Math.max(sz.z,1)),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.45,depthWrite:false,side:THREE.DoubleSide}));
     pl.rotation.x=-Math.PI/2;const cc=sp.box.getCenter(new THREE.Vector3());pl.position.set(cc.x,y+.15,cc.z);pl.renderOrder=4;supG.add(pl);}
+  // restaurar materiales y marcar choques entre partes del cuerpo
+  if(dummies.length&&!st.todos){const dm=dummies[0];for(const p of dm.userData.parts)if(p.userData.mat0)p.material=p.userData.mat0;
+    const ac=autoChoques(dm),pares=Object.keys(ac);
+    if(pares.length){for(const k of pares)for(const id of k.split('|'))for(const p of piezasDeSeg(dm,id)){if(!p.userData.mat0)p.userData.mat0=p.material;p.material=MATCHOQUE;}
+      out.unshift({s:'ko',t:'El cuerpo se atraviesa',m:pares.map(k=>k.split('|').map(nomSeg).join(' con ')+` (${ac[k].toFixed(1)} cm)`).join('; ')+'. Marcado en rojo.'});}}
   const ch=choques();if(ext&&$('cChoques').checked)out.unshift(ch.length?{s:'ko',t:'Choques con el mueble',m:'Atraviesan el mueble: '+ch.join(', ')+'. Están marcados en rojo.'}:{s:'ok',t:'Sin choques con el mueble',m:'Ninguna pieza del maniquí atraviesa el mueble cargado.'});
   $('checks').innerHTML=(out.length?out.map(c=>`<div class="chk ${c.s}"><b>${c.t}</b>${c.m}</div>`).join(''):'<p class="hint">Activa la mesa o la silla de referencia, o abre un mueble (Archivo → Abrir mueble) para comprobarlo con esta persona.</p>')+
     (S.length?'<div class="ley"><span><i style="background:#22c55e"></i>bien</span><span><i style="background:#f59e0b"></i>mejorable</span><span><i style="background:#ef4444"></i>mal</span></div>':'');
@@ -737,14 +792,17 @@ $('sPose').onchange=e=>{if(e.target.value&&st.ruedas&&POSES[e.target.value].base
 $('articulaciones').addEventListener('change',e=>{
   if(e.target.dataset.mano){const l=e.target.dataset.mano;st.a['mano'+l]=e.target.value;if($('cSim').checked)st.a[PAR2['mano'+l]]=e.target.value;libre();artUI();posar();}
   guardarHist();});
-$('articulaciones').addEventListener('input',e=>{const k=e.target.dataset.a;if(!k)return;st.a[k]=+e.target.value;$('va_'+k).textContent=e.target.value+'°';
-  if($('cSim').checked&&PAR2[k]){const o=PAR2[k];st.a[o]=st.a[k];const r=document.querySelector(`[data-a="${o}"]`);if(r){r.value=st.a[k];$('va_'+o).textContent=st.a[k]+'°';}}
+$('articulaciones').addEventListener('input',e=>{const k=e.target.dataset.a;if(!k)return;const prev=Object.assign({},st.a),nuevo=Object.assign({},st.a);
+  nuevo[k]=+e.target.value;if($('cSim').checked&&PAR2[k])nuevo[PAR2[k]]=nuevo[k];
+  st.a=limitarPostura(prev,nuevo);
+  for(const kk of[k,PAR2[k]]){if(!kk)continue;const r=document.querySelector(`[data-a="${kk}"]`);if(r){r.value=st.a[kk];$('va_'+kk).textContent=Math.round(st.a[kk])+'°';}}
   libre();posar();});
 // mover articulaciones sin reconstruir la geometría (más fluido)
 function posar(){if(st.todos||!dummies.length)return construir();
   const lento=st.ruedas||$('cMesa').checked||$('cSilla').checked||$('cCotas').checked||$('cAlcance').checked||$('cVision').checked||!!ext;
   if(lento){clearTimeout(posar.t);posar.t=setTimeout(construir,60);}
   const dm=dummies[0];aplicarAngulos(dm,dm.userData.J,st.a);apoyar(dm,st.base,+$('nAsiento').value||0);moverAsas();
+  if(!lento){clearTimeout(posar.t2);posar.t2=setTimeout(comprobar,120);}
 }
 /* ---- deshacer / rehacer ---- */
 let hist=[],hi=-1;
@@ -790,10 +848,11 @@ let medDown=null;
 /* ================= POSAR CON EL RATÓN (cinemática inversa) ================= */
 const asasG=new THREE.Group();scene.add(asasG);let posarOn=false,asaDrag=null;
 const ASAS=[['munecaD','D','brazo'],['munecaI','I','brazo'],['tobilloD','D','pierna'],['tobilloI','I','pierna']];
-const matAsa=new THREE.MeshBasicMaterial({color:0xf0a020,depthTest:false,transparent:true,opacity:.85}),matAsaOn=new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false});
+const matAsa=new THREE.MeshBasicMaterial({color:0x0057ff,depthTest:false,toneMapped:false}),matAsaOn=new THREE.MeshBasicMaterial({color:0xff1a1a,depthTest:false,toneMapped:false}),matAsaBorde=new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,side:THREE.BackSide,toneMapped:false});
 function modoPosar(on){posarOn=on&&!st.todos;$('bPosar').classList.toggle('on',posarOn);if(posarOn&&medir)modoMedir(false);
   while(asasG.children.length)asasG.remove(asasG.children[0]);
-  if(posarOn){for(const[j,l,tipo]of ASAS){const m=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),matAsa);m.userData={j,l,tipo};m.renderOrder=10;asasG.add(m);}moverAsas();}}
+  if(posarOn){for(const[j,l,tipo]of ASAS){const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),matAsa);m.userData={j,l,tipo};m.renderOrder=11;
+    const b=new THREE.Mesh(new THREE.SphereGeometry(1.28,20,14),matAsaBorde);b.renderOrder=10;b.raycast=()=>{};m.add(b);asasG.add(m);}moverAsas();}}
 function moverAsas(){if(!posarOn||!dummies.length)return;const J=dummies[0].userData.J,k=Math.max(1.6,O.r*.006);
   for(const a of asasG.children){J[a.userData.j].getWorldPosition(a.position);a.scale.setScalar(k);}}
 // resuelve hombro+codo o cadera+rodilla para llevar la muñeca/tobillo a un punto
@@ -821,7 +880,7 @@ function initPosar(){
     plano.setFromNormalAndCoplanarPoint(cam.getWorldDirection(new THREE.Vector3()),asaDrag.position);},true);
   cv.addEventListener('pointermove',e=>{if(!asaDrag)return;e.stopImmediatePropagation();ray.setFromCamera(ndc(e),cam);if(!ray.ray.intersectPlane(plano,pto))return;
     if($('cSim').checked){}  // en posar cada extremidad va por separado
-    ik(dummies[0],asaDrag.userData.l,asaDrag.userData.tipo,pto);libre();
+    {const prev=Object.assign({},st.a);ik(dummies[0],asaDrag.userData.l,asaDrag.userData.tipo,pto);st.a=limitarPostura(prev,Object.assign({},st.a));}libre();
     const dm=dummies[0];aplicarAngulos(dm,dm.userData.J,st.a);apoyar(dm,st.base,+$('nAsiento').value||0);moverAsas();},true);
   const fin=e=>{if(!asaDrag)return;e.stopImmediatePropagation();asaDrag.material=matAsa;asaDrag=null;artUI();construir();guardarHist();};
   cv.addEventListener('pointerup',fin,true);cv.addEventListener('pointercancel',fin,true);
@@ -1028,6 +1087,7 @@ function montarExt(){if(ext)scene.remove(ext);if(!extGeo){ext=null;$('extDiv').s
 for(const id of['sUd','sUp','eX','eZ','eGiro'])$(id).addEventListener('input',()=>{montarExt();clearTimeout(window._tc);window._tc=setTimeout(comprobar,80);});
 $('bQuitar').onclick=()=>{extGeo=null;montarExt();construir();};
 $('cChoques').onchange=construir;
+$('cEvitar').onchange=comprobar;
 $('bSentarExt').onclick=()=>{const pp=medidasNeutras(st.tipo,st.est,st.edad).popl;const S=superficies().filter(s=>{const z=s.box.getSize(new THREE.Vector3());return s.y>=15&&s.y<=80&&Math.min(z.x,z.z)<=80;});if(!S.length){alert('No encuentro ninguna superficie de asiento (entre 15 y 90 cm) en el mueble cargado.');return;}
   const hx=+$('nX').value,hz=+$('nZ').value;const sc=s=>{const c=s.box.getCenter(new THREE.Vector3());return Math.abs(s.y-pp)*3+Math.hypot(c.x-hx,c.z-hz)*.2;};S.sort((a,b)=>sc(a)-sc(b));
   const sp=S[0],c=sp.box.getCenter(new THREE.Vector3()),sz=sp.box.getSize(new THREE.Vector3()),g=(+$('rGiro').value)*R,fx=Math.sin(g),fz=Math.cos(g);
@@ -1043,7 +1103,7 @@ $('bAyuda').onclick=()=>{$('modalC').innerHTML=`<h3>Maniquí de Madera 3D v1.5</
 <li><b>Postura</b>: 28 posturas básicas (de pie, sentado, en el suelo y tumbado). Luego ajusta cada articulación: cada brazo y cada pierna se mueven por separado, también las <b>muñecas</b> (doblar, lateral y girar la palma). «Copiar al otro lado» pasa una extremidad al otro lado en espejo; «Mover los dos lados a la vez» las mueve juntas.</li>
 <li><b>Persona mayor (+65)</b> y <b>silla de ruedas</b>: casillas de la barra superior. La silla de ruedas aplica los criterios de accesibilidad del CTE DB‑SUA.</li>
 <li><b>Manos</b>: en cada brazo, gesto relajada, abierta, puño, coger, pinza o señalar.</li>
-<li><b>✋ Posar</b>: arrastra las bolas naranjas de manos y pies y el brazo o la pierna se colocan solos. <b>📏 Medir</b>: pincha dos puntos para ver la distancia.</li>
+<li><b>✋ Posar</b>: arrastra las bolas azules de manos y pies (se ponen rojas mientras las arrastras) y el brazo o la pierna se colocan solos. Con «Evitar que el cuerpo se atraviese» (panel Postura) el movimiento se detiene al tocar otra parte del cuerpo; si aun así dos partes se atraviesan, se marcan en rojo. <b>📏 Medir</b>: pincha dos puntos para ver la distancia.</li>
 <li><b>Mis posturas</b> (panel derecho): guarda, carga, exporta e importa tus posturas. <b>↶ ↷</b> o Ctrl+Z / Ctrl+Y para deshacer y rehacer.</li>
 <li><b>Referencias</b>: silla a la altura de asiento indicada (con «ideal» = altura poplítea), mesa o encimera delante, calzado, zonas de alcance de los brazos y cono de visión.</li>
 <li><b>Comprobaciones</b> (panel izquierdo): semáforo de la silla, la mesa y de cada superficie del mueble cargado (encimera, baldas, asiento), con su color sobre el mueble. Marca en rojo las piezas del maniquí que atraviesan el mueble. «Sentar en el mueble» busca su asiento y sienta al maniquí.</li>
