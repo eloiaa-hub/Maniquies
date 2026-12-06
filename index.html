@@ -136,8 +136,6 @@ main.sinIzq #izq,main.sinDer #der{display:none}
 </header>
 <main id="main">
 <aside id="izq">
-  <h2>Apariencia</h2>
-  <label class="cb"><input type="checkbox" id="cOscuro" checked>Modo oscuro</label>
   <h2>Acabado</h2>
   <div class="row"><label>Material</label><select id="sMat">
     <option value="haya">Madera clara (haya)</option><option value="nogal">Madera oscura (nogal)</option><option value="blanco">Blanco mate</option>
@@ -849,9 +847,9 @@ function panel_(lado){const m=$('main'),c=lado==='izq'?'sinIzq':'sinDer';m.class
   $('asaIzq').textContent=m.classList.contains('sinIzq')?'▶':'◀';$('asaDer').textContent=m.classList.contains('sinDer')?'◀':'▶';
   try{localStorage.setItem('maniqui_paneles',m.className);}catch(e){}tam();}
 /* ---- tema claro / oscuro (oscuro por defecto) ---- */
-function tema(oscuro){document.body.classList.toggle('claro',!oscuro);$('cOscuro').checked=oscuro;$('bTema').textContent=oscuro?'☀':'☾';
+function tema(oscuro){document.body.classList.toggle('claro',!oscuro);$('bTema').textContent=oscuro?'☀':'☾';
   $('bTema').title=oscuro?'Cambiar a modo claro':'Cambiar a modo oscuro';temaEscena(oscuro);try{localStorage.setItem('maniqui_tema',oscuro?'oscuro':'claro');}catch(e){}}
-$('cOscuro').onchange=e=>tema(e.target.checked);$('bTema').onclick=()=>tema(document.body.classList.contains('claro'));
+$('bTema').onclick=()=>tema(document.body.classList.contains('claro'));
 try{if(localStorage.getItem('maniqui_tema')==='claro')tema(false);}catch(e){}
 /* ---- vista móvil / escritorio ---- */
 function esMovilAuto(){const q=new URLSearchParams(location.search).get('modo');if(q==='movil')return true;if(q==='escritorio')return false;
@@ -1054,7 +1052,7 @@ $('bAyuda').onclick=()=>{$('modalC').innerHTML=`<h3>Maniquí de Madera 3D v1.5</
 <li><b>Exportar 3MF</b> (para SolidCraft, CAD e impresión 3D; mm y Z arriba), <b>OBJ / STL</b>: la figura tal como está (postura, estatura, posición), en milímetros, con una pieza por objeto en el OBJ. <b>Esqueleto JSON</b>: posiciones de las articulaciones, ángulos y medidas.</li>
 <li><b>Pantalla</b>: arriba, la persona (tipo, percentil, estatura, edad, los cuatro) y el menú <b>Archivo</b>; a la izquierda, acabado, referencias, colocación y medidas; a la derecha, la postura. Los paneles se ocultan con las pestañas ◀ ▶ de los bordes o con las teclas <b>[</b> y <b>]</b>.</li>
 <li>Ratón: arrastrar = girar · botón derecho o Mayús = desplazar · rueda = zoom. En móvil: un dedo gira, dos dedos acercan y desplazan.</li>
-<li><b>Apariencia</b>: modo oscuro o claro (botón ☀/☾ o casilla del panel izquierdo). <b>Vista móvil</b>: se activa sola en pantallas pequeñas; se puede cambiar desde Archivo.</li></ul>
+<li><b>Apariencia</b>: modo oscuro o claro con el botón ☀/☾ de la barra superior. <b>Vista móvil</b>: se activa sola en pantallas pequeñas; se puede cambiar desde Archivo.</li></ul>
 <p class="hint">Medidas aproximadas, para estudio y docencia.</p>
 <p>📘 Manual completo: <a href="ayuda/manual.html" target="_blank" style="color:var(--ac)">HTML</a> · <a href="ayuda/manual.pdf" target="_blank" style="color:var(--ac)">PDF</a></p>
 <h3 style="margin-top:14px">Créditos y licencias</h3>
